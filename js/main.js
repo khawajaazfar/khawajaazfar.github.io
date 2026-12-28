@@ -25,3 +25,32 @@ function draw(){
 }
 draw();window.addEventListener('resize',draw)
 
+
+// Keep the current section highlighted during anchor navigation and manual scrolling.
+;(()=>{
+ const header=document.querySelector('header');
+ const links=Array.from(header.querySelectorAll('nav a'));
+ const sections=links.map(link=>document.querySelector(link.hash));
+ let queued=false;
+ function update(){
+   queued=false;
+   header.classList.toggle('compact',window.scrollY>16);
+   const cutoff=header.offsetHeight+Math.min(100,innerHeight*.17);
+   const tops=sections.map(section=>section.getBoundingClientRect().top);
+   let active=0;
+   tops.forEach((top,i)=>{if(top<=cutoff)active=i});
+   if(scrollY>0 && scrollY+innerHeight>=document.documentElement.scrollHeight-2){
+     const target=links.findIndex(link=>link.hash===location.hash);
+     active=target===2 && tops[2]>=header.offsetHeight-2 ? 2 : links.length-1;
+   }
+   links.forEach((link,i)=>{
+     if(i===active)link.setAttribute('aria-current','location');
+     else link.removeAttribute('aria-current');
+   })
+ }
+ function schedule(){if(!queued){queued=true;requestAnimationFrame(update)}}
+ for(const event of ['scroll','resize','hashchange','pageshow'])window.addEventListener(event,schedule,{passive:true});
+ new ResizeObserver(schedule).observe(document.body);
+ update()
+})();
+
